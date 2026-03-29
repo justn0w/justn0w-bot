@@ -5,6 +5,10 @@ import (
 	"justn0w-bot/internal/router"
 )
 
+func helloWorld() string {
+	return "Hello, World!"
+}
+
 func main() {
 	config.Init()
 	r := router.Router()
