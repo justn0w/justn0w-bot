@@ -3,245 +3,2298 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI对话助手</title>
+    <title>AI Terminal Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-deep: #030308;
+            --bg-surface: #0d0d14;
+            --bg-elevated: #14141e;
+            --bg-hover: #1a1a26;
+            --border-subtle: rgba(255, 255, 255, 0.05);
+            --border-glow: rgba(0, 255, 200, 0.4);
+            --accent-primary: #00ffc8;
+            --accent-secondary: #00b4d8;
+            --accent-tertiary: #7b61ff;
+            --accent-amber: #ffb700;
+            --accent-red: #ff4757;
+            --text-primary: #e8e8ed;
+            --text-secondary: #8888a0;
+            --text-muted: #55556a;
+            --sidebar-width: 280px;
+            --header-height: 64px;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        ::selection {
+            background: var(--accent-primary);
+            color: var(--bg-deep);
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--text-muted);
+            border-radius: 2px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
         }
 
         body {
-            background-color: #f7f7f8;
-            color: #343541;
+            font-family: 'Noto Sans SC', -apple-system, sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-primary);
             display: flex;
-            flex-direction: column;
             height: 100vh;
+            overflow: hidden;
         }
 
-        .header {
-            padding: 1rem;
-            text-align: center;
-            border-bottom: 1px solid #e5e5e6;
-            background-color: #ffffff;
+        /* ========== BACKGROUND EFFECTS ========== */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(rgba(0, 255, 200, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 200, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
         }
 
-        .header h1 {
-            font-size: 1.5rem;
-            font-weight: 600;
+        .bg-gradient-orbs {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
         }
 
-        .chat-container {
-            flex: 1;
-            overflow-y: auto;
-            padding: 1rem;
-            max-width: 900px;
-            width: 100%;
-            margin: 0 auto;
+        .bg-gradient-orbs::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            left: 20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 255, 200, 0.08) 0%, transparent 70%);
+            animation: orb-float-1 20s ease-in-out infinite;
         }
 
-        .message {
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-            border-radius: 8px;
-            line-height: 1.6;
+        .bg-gradient-orbs::after {
+            content: '';
+            position: absolute;
+            bottom: -20%;
+            right: 10%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(123, 97, 255, 0.06) 0%, transparent 70%);
+            animation: orb-float-2 25s ease-in-out infinite;
         }
 
-        .user-message {
-            background-color: #ffffff;
+        @keyframes orb-float-1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(100px, 50px) scale(1.1); }
+            66% { transform: translate(-50px, 100px) scale(0.9); }
         }
 
-        .assistant-message {
-            background-color: #f7f7f8;
+        @keyframes orb-float-2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-80px, -60px) scale(1.15); }
         }
 
-        .message-role {
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-            color: #343541;
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            opacity: 0.025;
+            pointer-events: none;
+            z-index: 1;
         }
 
-        .message-content {
-            white-space: pre-wrap;
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 200, 0.1), transparent);
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+            z-index: 2;
         }
 
-        .input-container {
-            padding: 1rem;
-            background-color: #ffffff;
-            border-top: 1px solid #e5e5e6;
+        @keyframes scanline {
+            0% { top: -2px; }
+            100% { top: 100%; }
+        }
+
+        /* ========== MODAL ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 1000;
             display: flex;
+            align-items: center;
             justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
         }
 
-        .input-wrapper {
-            max-width: 900px;
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
             width: 100%;
+            max-width: 420px;
+            margin: 1rem;
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary), var(--accent-tertiary));
+        }
+
+        .modal-header {
+            padding: 1.5rem 1.5rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-tabs {
             display: flex;
             gap: 0.5rem;
         }
 
-        input {
-            flex: 1;
-            padding: 0.75rem 1rem;
-            border: 1px solid #e5e5e6;
-            border-radius: 6px;
-            font-size: 1rem;
-            outline: none;
-        }
-
-        input:focus {
-            border-color: #10a37f;
-        }
-
-        button {
-            padding: 0.75rem 1.5rem;
-            background-color: #10a37f;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 1rem;
+        .modal-tab {
+            padding: 0.6rem 1.25rem;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
             font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
         }
 
-        button:hover {
-            background-color: #0d8c6d;
+        .modal-tab:hover {
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
         }
 
-        button:disabled {
-            background-color: #9fd7c9;
-            cursor: not-allowed;
+        .modal-tab.active {
+            background: rgba(0, 255, 200, 0.1);
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
         }
 
-        .thinking {
-            color: #8e8ea0;
-            font-style: italic;
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+            background: rgba(255, 71, 87, 0.1);
+        }
+
+        .modal-close svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .modal-body {
             padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-input-wrapper {
+            position: relative;
+        }
+
+        .form-input-wrapper::before {
+            content: '>';
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-primary);
+            opacity: 0.6;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.875rem 1rem 0.875rem 2.5rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(0, 255, 200, 0.1);
+        }
+
+        .form-input.error {
+            border-color: var(--accent-red);
+            box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.1);
+        }
+
+        .form-error {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--accent-red);
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .form-error.show {
+            display: block;
+        }
+
+        .form-submit {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            border: none;
+            border-radius: 10px;
+            color: var(--bg-deep);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .form-submit::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .form-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 255, 200, 0.35);
+        }
+
+        .form-submit:hover::before {
+            left: 100%;
+        }
+
+        .form-submit:active {
+            transform: translateY(0);
+        }
+
+        .form-submit:disabled {
+            background: var(--bg-elevated);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .form-submit:disabled::before {
+            display: none;
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .form-footer-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .form-footer-text a {
+            color: var(--accent-primary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .form-footer-text a:hover {
+            color: var(--accent-secondary);
+        }
+
+        /* Success state */
+        .modal-success {
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .success-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1.5rem;
+            background: rgba(0, 255, 200, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: success-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes success-pop {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .success-icon svg {
+            width: 32px;
+            height: 32px;
+            color: var(--accent-primary);
+        }
+
+        .success-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .success-message {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            border-top-color: var(--bg-deep);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 0.5rem;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ========== SIDEBAR ========== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(13, 13, 20, 0.95);
+            border-right: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 10;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .sidebar-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--bg-deep);
+            box-shadow: 0 4px 20px rgba(0, 255, 200, 0.3);
+        }
+
+        .logo-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .logo-text span {
+            color: var(--accent-primary);
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: transparent;
+            border: 1px dashed var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .new-chat-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            background: rgba(0, 255, 200, 0.05);
+        }
+
+        .new-chat-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem 0.75rem;
+        }
+
+        .chat-history-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .chat-history-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 0 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .chat-history-item {
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .chat-history-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .chat-history-item.active {
+            background: rgba(0, 255, 200, 0.08);
+            border: 1px solid rgba(0, 255, 200, 0.15);
+        }
+
+        .chat-history-item.active .chat-history-title {
+            color: var(--accent-primary);
+        }
+
+        .chat-history-icon {
+            width: 28px;
+            height: 28px;
+            background: var(--bg-elevated);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .chat-history-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-history-title {
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.15rem;
+        }
+
+        .chat-history-date {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        .sidebar-footer {
+            padding: 1rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        /* Auth buttons (before login) */
+        .auth-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .auth-btn {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .auth-btn.login {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            border: none;
+            color: var(--bg-deep);
+        }
+
+        .auth-btn.login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 255, 200, 0.3);
+        }
+
+        .auth-btn.register {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+        }
+
+        .auth-btn.register:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            background: rgba(0, 255, 200, 0.05);
+        }
+
+        .auth-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* User info (after login) */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-elevated);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+        }
+
+        .user-info.hidden {
+            display: none;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-tertiary) 0%, var(--accent-secondary) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: white;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .user-name {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .user-status {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--accent-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .user-status::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            animation: status-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes status-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .logout-btn {
+            width: 100%;
+            padding: 0.6rem;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .logout-btn:hover {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+            background: rgba(255, 71, 87, 0.05);
+        }
+
+        .logout-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 5;
+            min-width: 0;
+        }
+
+        /* ========== HEADER ========== */
+        .header {
+            height: var(--header-height);
+            padding: 0 1.5rem;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .menu-toggle {
+            width: 36px;
+            height: 36px;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .menu-toggle:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+        .menu-toggle svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .current-chat-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .current-chat-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .current-chat-model {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--accent-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .current-chat-model::before {
+            content: '◆';
+            font-size: 0.5rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-btn {
+            width: 36px;
+            height: 36px;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .header-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            background: rgba(0, 255, 200, 0.05);
+        }
+
+        .header-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* ========== CHAT CONTAINER ========== */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            flex: 1;
+        }
+
+        /* ========== MESSAGE ========== */
+        .message {
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: message-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes message-enter {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-row {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .message-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .message-avatar.user {
+            background: linear-gradient(135deg, var(--accent-amber) 0%, #ff8c00 100%);
+            color: var(--bg-deep);
+        }
+
+        .message-avatar.assistant {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            color: var(--bg-deep);
+            box-shadow: 0 4px 20px rgba(0, 255, 200, 0.3);
+        }
+
+        .message-avatar.system {
+            background: linear-gradient(135deg, var(--accent-tertiary) 0%, #5b4cdb 100%);
+            color: white;
+        }
+
+        .message-avatar::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .message-content-wrapper {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .message-role {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .message-role.user { color: var(--accent-amber); }
+        .message-role.assistant { color: var(--accent-primary); }
+        .message-role.system { color: var(--accent-tertiary); }
+
+        .message-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        .message-bubble {
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            position: relative;
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .user-message .message-bubble {
+            background: linear-gradient(135deg, rgba(255, 183, 0, 0.08) 0%, rgba(255, 140, 0, 0.04) 100%);
+            border-color: rgba(255, 183, 0, 0.2);
+            border-radius: 12px 12px 4px 12px;
+        }
+
+        .assistant-message .message-bubble {
+            background: linear-gradient(135deg, rgba(0, 255, 200, 0.05) 0%, rgba(0, 180, 216, 0.02) 100%);
+            border-color: rgba(0, 255, 200, 0.15);
+            border-radius: 12px 12px 12px 4px;
+        }
+
+        .system-message .message-bubble {
+            background: linear-gradient(135deg, rgba(123, 97, 255, 0.08) 0%, rgba(91, 76, 219, 0.04) 100%);
+            border-color: rgba(123, 97, 255, 0.2);
+            border-radius: 12px;
+        }
+
+        .message-content {
+            font-size: 0.95rem;
+            line-height: 1.8;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .message-content code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(0, 255, 200, 0.1);
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: var(--accent-primary);
+        }
+
+        .message-content pre {
+            background: var(--bg-deep);
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .message-content pre code {
+            background: none;
+            padding: 0;
+            font-size: 0.85rem;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .message-action-btn {
+            padding: 0.35rem 0.6rem;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            transition: all 0.2s ease;
+        }
+
+        .message-action-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            background: rgba(0, 255, 200, 0.05);
+        }
+
+        .message-action-btn svg {
+            width: 12px;
+            height: 12px;
         }
 
         .cursor {
             display: inline-block;
-            width: 8px;
-            height: 16px;
-            background-color: #10a37f;
-            animation: blink 1s infinite;
+            width: 2px;
+            height: 1.1em;
+            background: var(--accent-primary);
             margin-left: 2px;
-            vertical-align: middle;
+            vertical-align: text-bottom;
+            animation: cursor-blink 1s steps(1) infinite;
+            box-shadow: 0 0 8px var(--accent-primary);
         }
 
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
+        @keyframes cursor-blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* ========== TYPING INDICATOR ========== */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0;
+        }
+
+        .typing-indicator span {
+            width: 6px;
+            height: 6px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            animation: typing-bounce 1.4s ease-in-out infinite;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing-bounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        /* ========== WELCOME ========== */
+        .welcome-screen {
+            text-align: center;
+            padding: 3rem 2rem;
+            animation: fade-in 0.8s ease forwards;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 2rem;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 8px 40px rgba(0, 255, 200, 0.35);
+            animation: welcome-float 4s ease-in-out infinite;
+            position: relative;
+        }
+
+        .welcome-icon::before {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 32px;
+            border: 2px solid rgba(0, 255, 200, 0.2);
+            animation: welcome-ring 3s ease-in-out infinite;
+        }
+
+        @keyframes welcome-float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+        }
+
+        @keyframes welcome-ring {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.2; }
+        }
+
+        .welcome-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .welcome-subtitle {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 2.5rem;
+        }
+
+        .welcome-suggestions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .suggestion-card {
+            padding: 1.25rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: left;
+        }
+
+        .suggestion-card:hover {
+            border-color: var(--accent-primary);
+            background: rgba(0, 255, 200, 0.05);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 255, 200, 0.15);
+        }
+
+        .suggestion-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(0, 255, 200, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.75rem;
+            font-size: 1rem;
+        }
+
+        .suggestion-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.3rem;
+        }
+
+        .suggestion-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* ========== INPUT ========== */
+        .input-container {
+            padding: 1.5rem 2rem 2rem;
+            background: linear-gradient(to top, var(--bg-deep) 0%, rgba(10, 10, 15, 0.98) 100%);
+            position: relative;
+        }
+
+        .input-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+        }
+
+        .input-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .input-main {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+
+        .input-field-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .input-decoration {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--accent-primary);
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem 1rem 1rem 2.25rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(0, 255, 200, 0.1), 0 0 30px rgba(0, 255, 200, 0.05);
+        }
+
+        input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .send-btn {
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            color: var(--bg-deep);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .send-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 255, 200, 0.35);
+        }
+
+        .send-btn:hover::before {
+            left: 100%;
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .send-btn:disabled {
+            background: var(--bg-elevated);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .send-btn:disabled::before {
+            display: none;
+        }
+
+        .send-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .input-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.75rem;
+            padding: 0 0.25rem;
+        }
+
+        .input-hints {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .input-hint {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .input-hint kbd {
+            background: var(--bg-elevated);
+            padding: 0.15em 0.4em;
+            border-radius: 3px;
+            border: 1px solid var(--border-subtle);
+            font-size: 0.9em;
+        }
+
+        .char-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* ========== STATUS BAR ========== */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: var(--sidebar-width);
+            right: 0;
+            height: 28px;
+            background: rgba(13, 13, 20, 0.95);
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            z-index: 20;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .status-left, .status-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .status-dot.green { background: var(--accent-primary); }
+        .status-dot.yellow { background: var(--accent-amber); }
+        .status-dot.red { background: var(--accent-red); }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1024px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                z-index: 100;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 99;
+                opacity: 0;
+                visibility: hidden;
+                transition: all 0.3s ease;
+            }
+
+            .sidebar-overlay.open {
+                opacity: 1;
+                visibility: visible;
+            }
+
+            .status-bar {
+                left: 0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .chat-container {
+                padding: 1rem;
+            }
+
+            .input-container {
+                padding: 1rem;
+            }
+
+            .welcome-suggestions {
+                grid-template-columns: 1fr;
+            }
+
+            .message-row {
+                gap: 0.75rem;
+            }
+
+            .message-avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 0.8rem;
+            }
+
+            .status-bar {
+                display: none;
+            }
+
+            .modal {
+                max-width: 100%;
+                margin: 0;
+                border-radius: 16px 16px 0 0;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+            }
         }
     </style>
 </head>
 <body>
-<div class="header">
-    <h1>AI对话助手</h1>
-</div>
+    <!-- Background Effects -->
+    <div class="bg-grid"></div>
+    <div class="bg-gradient-orbs"></div>
+    <div class="noise-overlay"></div>
+    <div class="scanline"></div>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-<div class="chat-container" id="chatContainer">
-    <!-- 消息将动态添加到这里 -->
-    <div class="message assistant-message">
-        <div class="message-role">AI助手</div>
-        <div class="message-content">您好！我是AI助手，有什么我可以帮助您的吗？</div>
+    <!-- Auth Modal -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-tabs">
+                    <button class="modal-tab active" data-tab="login">登录</button>
+                    <button class="modal-tab" data-tab="register">注册</button>
+                </div>
+                <button class="modal-close" id="modalClose">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Login Form -->
+                <form id="loginForm" class="auth-form">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <div class="form-input-wrapper">
+                            <input type="text" class="form-input" id="loginUsername" placeholder="输入用户名" autocomplete="username">
+                        </div>
+                        <div class="form-error" id="loginUsernameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <div class="form-input-wrapper">
+                            <input type="password" class="form-input" id="loginPassword" placeholder="输入密码" autocomplete="current-password">
+                        </div>
+                        <div class="form-error" id="loginPasswordError"></div>
+                    </div>
+                    <button type="submit" class="form-submit" id="loginSubmit">
+                        <span class="btn-text">登录</span>
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="registerForm" class="auth-form" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <div class="form-input-wrapper">
+                            <input type="text" class="form-input" id="registerUsername" placeholder="输入用户名" autocomplete="username">
+                        </div>
+                        <div class="form-error" id="registerUsernameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <div class="form-input-wrapper">
+                            <input type="password" class="form-input" id="registerPassword" placeholder="输入密码（至少6位）" autocomplete="new-password">
+                        </div>
+                        <div class="form-error" id="registerPasswordError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">确认密码</label>
+                        <div class="form-input-wrapper">
+                            <input type="password" class="form-input" id="registerConfirmPassword" placeholder="再次输入密码" autocomplete="new-password">
+                        </div>
+                        <div class="form-error" id="registerConfirmPasswordError"></div>
+                    </div>
+                    <button type="submit" class="form-submit" id="registerSubmit">
+                        <span class="btn-text">注册</span>
+                    </button>
+                </form>
+
+                <!-- Success State -->
+                <div id="authSuccess" class="modal-success" style="display: none;">
+                    <div class="success-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <h3 class="success-title" id="successTitle">登录成功</h3>
+                    <p class="success-message" id="successMessage">正在跳转...</p>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
 
-<div class="input-container">
-    <div class="input-wrapper">
-        <input
-                type="text"
-                id="userInput"
-                placeholder="输入您的问题..."
-                autocomplete="off"
-        >
-        <button id="sendButton">发送</button>
-    </div>
-</div>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">⬡</div>
+                <div class="logo-text">AI<span>Terminal</span></div>
+            </div>
+            <button class="new-chat-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                新建对话
+            </button>
+        </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
+        <div class="chat-history">
+            <div class="chat-history-section">
+                <div class="chat-history-label">今日</div>
+                <div class="chat-history-item active">
+                    <div class="chat-history-icon">💬</div>
+                    <div class="chat-history-content">
+                        <div class="chat-history-title">Python 编程问题</div>
+                        <div class="chat-history-date">10:32</div>
+                    </div>
+                </div>
+                <div class="chat-history-item">
+                    <div class="chat-history-icon">🔧</div>
+                    <div class="chat-history-content">
+                        <div class="chat-history-title">服务器配置咨询</div>
+                        <div class="chat-history-date">09:15</div>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-history-section">
+                <div class="chat-history-label">昨日</div>
+                <div class="chat-history-item">
+                    <div class="chat-history-icon">📝</div>
+                    <div class="chat-history-content">
+                        <div class="chat-history-title">代码审查请求</div>
+                        <div class="chat-history-date">昨天 18:42</div>
+                    </div>
+                </div>
+                <div class="chat-history-item">
+                    <div class="chat-history-icon">🌐</div>
+                    <div class="chat-history-content">
+                        <div class="chat-history-title">API 集成问题</div>
+                        <div class="chat-history-date">昨天 14:20</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <!-- Auth buttons (shown before login) -->
+            <div class="auth-buttons" id="authButtons">
+                <button class="auth-btn login" id="showLoginBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                        <polyline points="10 17 15 12 10 7"></polyline>
+                        <line x1="15" y1="12" x2="3" y2="12"></line>
+                    </svg>
+                    登录
+                </button>
+                <button class="auth-btn register" id="showRegisterBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="8.5" cy="7" r="4"></circle>
+                        <line x1="20" y1="8" x2="20" y2="14"></line>
+                        <line x1="23" y1="11" x2="17" y2="11"></line>
+                    </svg>
+                    注册
+                </button>
+            </div>
+
+            <!-- User info (shown after login) -->
+            <div class="user-info hidden" id="userInfo">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-details">
+                    <div class="user-name" id="userName">用户名</div>
+                    <div class="user-status">在线</div>
+                </div>
+            </div>
+            <button class="logout-btn hidden" id="logoutBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                退出登录
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menuToggle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="current-chat-info">
+                    <div class="current-chat-title">Python 编程问题</div>
+                    <div class="current-chat-model">GPT-4 Turbo</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="header-btn" title="分享">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                </button>
+                <button class="header-btn" title="收藏">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </button>
+                <button class="header-btn" title="更多">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="1"></circle>
+                        <circle cx="19" cy="12" r="1"></circle>
+                        <circle cx="5" cy="12" r="1"></circle>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Chat Container -->
+        <div class="chat-container" id="chatContainer">
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-icon">⬡</div>
+                    <h1 class="welcome-title">AI Terminal Pro</h1>
+                    <p class="welcome-subtitle">
+                        您的智能编程助手<br>
+                        开始新对话，或选择下方的推荐问题
+                    </p>
+                    <div class="welcome-suggestions">
+                        <div class="suggestion-card" onclick="fillInput('帮我解释一下 Python 中的装饰器是什么')">
+                            <div class="suggestion-icon">🎨</div>
+                            <div class="suggestion-title">Python 装饰器</div>
+                            <div class="suggestion-desc">解释装饰器的概念与用法</div>
+                        </div>
+                        <div class="suggestion-card" onclick="fillInput('如何优化 SQL 查询性能？')">
+                            <div class="suggestion-icon">⚡</div>
+                            <div class="suggestion-title">SQL 优化</div>
+                            <div class="suggestion-desc">提升数据库查询效率</div>
+                        </div>
+                        <div class="suggestion-card" onclick="fillInput('用 Go 语言实现一个简单的 HTTP 服务器')">
+                            <div class="suggestion-icon">🔧</div>
+                            <div class="suggestion-title">Go HTTP 服务</div>
+                            <div class="suggestion-desc">构建高性能 Web 服务</div>
+                        </div>
+                        <div class="suggestion-card" onclick="fillInput('解释什么是 RESTful API 设计')">
+                            <div class="suggestion-icon">🌐</div>
+                            <div class="suggestion-title">RESTful API</div>
+                            <div class="suggestion-desc">理解 REST 架构风格</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <div class="input-main">
+                    <div class="input-field-wrapper">
+                        <input
+                            type="text"
+                            id="userInput"
+                            placeholder="输入您的问题..."
+                            autocomplete="off"
+                            spellcheck="false"
+                        >
+                        <span class="input-decoration">></span>
+                    </div>
+                    <button class="send-btn" id="sendButton">
+                        <span>发送</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <div class="input-hints">
+                        <div class="input-hint"><kbd>Enter</kbd> 发送</div>
+                        <div class="input-hint"><kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</div>
+                    </div>
+                    <div class="char-count"><span id="charCount">0</span> / 2000</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-left">
+                <div class="status-item">
+                    <span class="status-dot green" id="connectionDot"></span>
+                    <span id="connectionStatus">未连接</span>
+                </div>
+                <div class="status-item">
+                    <span>模型: GPT-4 Turbo</span>
+                </div>
+            </div>
+            <div class="status-right">
+                <div class="status-item" id="authStatus">
+                    <span>未登录</span>
+                </div>
+                <div class="status-item">
+                    <span>v1.0.0</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ========== STATE ==========
+        const state = {
+            token: localStorage.getItem('token') || null,
+            username: localStorage.getItem('username') || null,
+            currentTab: 'login'
+        };
+
+        // ========== DOM ELEMENTS ==========
+        const authModal = document.getElementById('authModal');
+        const modalClose = document.getElementById('modalClose');
+        const modalTabs = document.querySelectorAll('.modal-tab');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const authSuccess = document.getElementById('authSuccess');
+        const authButtons = document.getElementById('authButtons');
+        const userInfo = document.getElementById('userInfo');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const userAvatar = document.getElementById('userAvatar');
+        const userName = document.getElementById('userName');
         const chatContainer = document.getElementById('chatContainer');
+        const chatMessages = document.getElementById('chatMessages');
         const userInput = document.getElementById('userInput');
         const sendButton = document.getElementById('sendButton');
+        const charCount = document.getElementById('charCount');
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const connectionDot = document.getElementById('connectionDot');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const authStatus = document.getElementById('authStatus');
 
-        // 添加用户消息到聊天界面
-        function addUserMessage(content) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = 'message user-message';
-            messageDiv.innerHTML = `
-                    <div class="message-role">您</div>
-                    <div class="message-content">${content}</div>
-                `;
-            chatContainer.appendChild(messageDiv);
-            chatContainer.scrollTop = chatContainer.scrollHeight;
+        let messageCount = 0;
+
+        // ========== INITIALIZATION ==========
+        function init() {
+            updateAuthUI();
+            setupEventListeners();
         }
 
-        // 添加AI消息到聊天界面
-        function addAssistantMessage(content, isThinking = false) {
+        function updateAuthUI() {
+            if (state.token) {
+                authButtons.classList.add('hidden');
+                userInfo.classList.remove('hidden');
+                logoutBtn.classList.remove('hidden');
+                userAvatar.textContent = state.username ? state.username.charAt(0).toUpperCase() : 'U';
+                userName.textContent = state.username || '用户';
+                authStatus.innerHTML = '<span>已登录</span>';
+                connectionDot.className = 'status-dot green';
+                connectionStatus.textContent = '已连接';
+            } else {
+                authButtons.classList.remove('hidden');
+                userInfo.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
+                authStatus.innerHTML = '<span>未登录</span>';
+                connectionDot.className = 'status-dot yellow';
+                connectionStatus.textContent = '未连接';
+            }
+        }
+
+        function setupEventListeners() {
+            // Auth modal
+            document.getElementById('showLoginBtn').addEventListener('click', () => openModal('login'));
+            document.getElementById('showRegisterBtn').addEventListener('click', () => openModal('register'));
+            modalClose.addEventListener('click', closeModal);
+            authModal.addEventListener('click', (e) => {
+                if (e.target === authModal) closeModal();
+            });
+
+            // Modal tabs
+            modalTabs.forEach(tab => {
+                tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+            });
+
+            // Forms
+            loginForm.addEventListener('submit', handleLogin);
+            registerForm.addEventListener('submit', handleRegister);
+
+            // Logout
+            logoutBtn.addEventListener('click', handleLogout);
+
+            // Sidebar toggle
+            menuToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+                sidebarOverlay.classList.toggle('open');
+            });
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.remove('open');
+                sidebarOverlay.classList.remove('open');
+            });
+
+            // Character count
+            userInput.addEventListener('input', function() {
+                charCount.textContent = this.value.length;
+                if (this.value.length > 2000) {
+                    this.value = this.value.substring(0, 2000);
+                    charCount.textContent = 2000;
+                }
+            });
+
+            // Send message
+            sendButton.addEventListener('click', sendMessage);
+            userInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        }
+
+        // ========== MODAL FUNCTIONS ==========
+        function openModal(tab) {
+            state.currentTab = tab;
+            switchTab(tab);
+            authModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            authModal.classList.remove('active');
+            document.body.style.overflow = '';
+            resetForms();
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            modalTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+            loginForm.style.display = tab === 'login' ? 'block' : 'none';
+            registerForm.style.display = tab === 'register' ? 'block' : 'none';
+            authSuccess.style.display = 'none';
+            resetForms();
+        }
+
+        function resetForms() {
+            loginForm.reset();
+            registerForm.reset();
+            loginForm.style.display = 'block';
+            registerForm.style.display = 'none';
+            document.querySelectorAll('.form-input').forEach(i => i.classList.remove('error'));
+            document.querySelectorAll('.form-error').forEach(e => e.classList.remove('show'));
+            document.querySelectorAll('.btn-text').forEach(t => {
+                t.innerHTML = state.currentTab === 'login' ? '登录' : '注册';
+            });
+            document.querySelectorAll('.form-submit').forEach(b => b.disabled = false);
+        }
+
+        function showError(inputId, message) {
+            const input = document.getElementById(inputId);
+            const error = document.getElementById(inputId + 'Error');
+            if (input) input.classList.add('error');
+            if (error) {
+                error.textContent = message;
+                error.classList.add('show');
+            }
+        }
+
+        function clearError(inputId) {
+            const input = document.getElementById(inputId);
+            const error = document.getElementById(inputId + 'Error');
+            if (input) input.classList.remove('error');
+            if (error) error.classList.remove('show');
+        }
+
+        function showSuccess(title, message) {
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'none';
+            authSuccess.style.display = 'block';
+            document.getElementById('successTitle').textContent = title;
+            document.getElementById('successMessage').textContent = message;
+        }
+
+        // ========== AUTH FUNCTIONS ==========
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            // Clear previous errors
+            clearError('loginUsername');
+            clearError('loginPassword');
+
+            // Validation
+            if (!username) {
+                showError('loginUsername', '请输入用户名');
+                return;
+            }
+            if (!password) {
+                showError('loginPassword', '请输入密码');
+                return;
+            }
+
+            // Submit
+            const submitBtn = document.getElementById('loginSubmit');
+            submitBtn.disabled = true;
+            submitBtn.querySelector('.btn-text').innerHTML = '<span class="spinner"></span>登录中...';
+
+            try {
+                const response = await fetch('http://127.0.0.1:8080/user/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.code === 0) {
+                    state.token = data.data.token;
+                    state.username = username;
+                    localStorage.setItem('token', state.token);
+                    localStorage.setItem('username', username);
+                    showSuccess('登录成功', '正在跳转...');
+                    updateAuthUI();
+                    setTimeout(closeModal, 1500);
+                } else {
+                    showError('loginUsername', data.message || '登录失败');
+                }
+            } catch (error) {
+                showError('loginUsername', '连接失败，请检查服务器是否运行');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.querySelector('.btn-text').textContent = '登录';
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('registerUsername').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('registerConfirmPassword').value;
+
+            // Clear previous errors
+            clearError('registerUsername');
+            clearError('registerPassword');
+            clearError('registerConfirmPassword');
+
+            // Validation
+            if (!username) {
+                showError('registerUsername', '请输入用户名');
+                return;
+            }
+            if (username.length < 3) {
+                showError('registerUsername', '用户名至少3个字符');
+                return;
+            }
+            if (!password) {
+                showError('registerPassword', '请输入密码');
+                return;
+            }
+            if (password.length < 6) {
+                showError('registerPassword', '密码至少6位');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showError('registerConfirmPassword', '两次密码不一致');
+                return;
+            }
+
+            // Submit
+            const submitBtn = document.getElementById('registerSubmit');
+            submitBtn.disabled = true;
+            submitBtn.querySelector('.btn-text').innerHTML = '<span class="spinner"></span>注册中...';
+
+            try {
+                const response = await fetch('http://127.0.0.1:8080/user/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.code === 0) {
+                    showSuccess('注册成功', '请登录');
+                    setTimeout(() => switchTab('login'), 1500);
+                } else {
+                    showError('registerUsername', data.message || '注册失败');
+                }
+            } catch (error) {
+                showError('registerUsername', '连接失败，请检查服务器是否运行');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.querySelector('.btn-text').textContent = '注册';
+            }
+        }
+
+        function handleLogout() {
+            state.token = null;
+            state.username = null;
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            updateAuthUI();
+        }
+
+        // ========== CHAT FUNCTIONS ==========
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatTime(date) {
+            return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function createMessageElement(role, content, isThinking = false) {
             const messageDiv = document.createElement('div');
-            messageDiv.className = 'message assistant-message';
+            messageDiv.className = `message ${role}-message`;
+            messageDiv.style.animationDelay = `${messageCount * 0.08}s`;
+            messageCount++;
+
+            const avatarChar = role === 'user' ? 'U' : role === 'assistant' ? 'AI' : 'S';
+            const roleName = role === 'user' ? '您' : role === 'assistant' ? 'AI助手' : '系统';
 
             if (isThinking) {
                 messageDiv.innerHTML = `
-                        <div class="message-role">AI助手</div>
-                        <div class="message-content">${content}<span class="cursor"></span></div>
-                    `;
+                    <div class="message-row">
+                        <div class="message-avatar ${role}">${avatarChar}</div>
+                        <div class="message-content-wrapper">
+                            <div class="message-header">
+                                <span class="message-role ${role}">${roleName}</span>
+                                <span class="message-time">${formatTime(new Date())}</span>
+                            </div>
+                            <div class="message-bubble">
+                                <div class="message-content">
+                                    <div class="typing-indicator">
+                                        <span></span><span></span><span></span>
+                                    </div>
+                                    ${escapeHtml(content)}<span class="cursor"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
             } else {
                 messageDiv.innerHTML = `
-                        <div class="message-role">AI助手</div>
-                        <div class="message-content">${content}</div>
-                    `;
+                    <div class="message-row">
+                        <div class="message-avatar ${role}">${avatarChar}</div>
+                        <div class="message-content-wrapper">
+                            <div class="message-header">
+                                <span class="message-role ${role}">${roleName}</span>
+                                <span class="message-time">${formatTime(new Date())}</span>
+                            </div>
+                            <div class="message-bubble">
+                                <div class="message-content">${content}</div>
+                                <div class="message-actions">
+                                    <button class="message-action-btn" onclick="copyMessage(this)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                        复制
+                                    </button>
+                                    <button class="message-action-btn" onclick="regenerateMessage(this)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="23 4 23 10 17 10"></polyline>
+                                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                                        </svg>
+                                        重试
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
             }
 
-            chatContainer.appendChild(messageDiv);
+            return messageDiv;
+        }
+
+        window.copyMessage = function(btn) {
+            const content = btn.closest('.message-bubble').querySelector('.message-content').textContent;
+            navigator.clipboard.writeText(content);
+            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> 已复制';
+            setTimeout(() => {
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> 复制';
+            }, 2000);
+        };
+
+        window.regenerateMessage = function() {
+            console.log('Regenerate message');
+        };
+
+        window.fillInput = function(text) {
+            if (!state.token) {
+                openModal('login');
+                return;
+            }
+            userInput.value = text;
+            userInput.focus();
+        };
+
+        function addUserMessage(content) {
+            if (welcomeScreen) welcomeScreen.remove();
+            const messageDiv = createMessageElement('user', content);
+            chatMessages.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function addAssistantMessage(content, isThinking = false) {
+            const messageDiv = createMessageElement('assistant', content, isThinking);
+            chatMessages.appendChild(messageDiv);
             chatContainer.scrollTop = chatContainer.scrollHeight;
             return messageDiv;
         }
 
-        // 更新AI消息内容
         function updateAssistantMessage(messageElement, content) {
             const contentElement = messageElement.querySelector('.message-content');
-            contentElement.innerHTML = content;
+            const typingIndicator = contentElement.querySelector('.typing-indicator');
+            if (typingIndicator) typingIndicator.remove();
+            const cursor = contentElement.querySelector('.cursor');
+            if (cursor) cursor.remove();
+            contentElement.innerHTML = escapeHtml(content) + '<span class="cursor"></span>';
             chatContainer.scrollTop = chatContainer.scrollHeight;
         }
 
-        // 完成AI消息，移除思考光标
         function completeAssistantMessage(messageElement, content) {
             const contentElement = messageElement.querySelector('.message-content');
+            const cursor = contentElement.querySelector('.cursor');
+            if (cursor) cursor.remove();
             contentElement.innerHTML = content;
             chatContainer.scrollTop = chatContainer.scrollHeight;
         }
 
-        // 发送问题到服务器并处理SSE响应
-        async function sendQuestion(question) {
-            // 禁用输入和按钮
+        async function sendMessage() {
+            const question = userInput.value.trim();
+            if (!question) return;
+
+            if (!state.token) {
+                openModal('login');
+                return;
+            }
+
             userInput.disabled = true;
             sendButton.disabled = true;
 
             try {
-                // 添加用户消息
                 addUserMessage(question);
-
-                // 添加AI思考中的消息
                 const thinkingMessage = addAssistantMessage('思考中', true);
 
-                // 发起POST请求
                 const response = await fetch('http://127.0.0.1:8080/chat/generate/stream', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${state.token}`
                     },
                     body: JSON.stringify({ question: question })
                 });
 
                 if (!response.ok) {
+                    if (response.status === 401) {
+                        handleLogout();
+                        openModal('login');
+                        throw new Error('请重新登录');
+                    }
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
 
-                // 处理SSE流
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder();
                 let buffer = '';
@@ -251,33 +2304,28 @@
                     const { value, done } = await reader.read();
 
                     if (done) {
-                        completeAssistantMessage(thinkingMessage, aiResponse);
+                        completeAssistantMessage(thinkingMessage, escapeHtml(aiResponse));
                         break;
                     }
 
                     buffer += decoder.decode(value, { stream: true });
                     const lines = buffer.split('\n');
-
-                    // 保留最后一行（可能是不完整的）
                     buffer = lines.pop() || '';
 
                     for (const line of lines) {
                         if (line.startsWith('data:')) {
                             const data = line.substring(5).trim();
-
                             if (data === '') continue;
 
                             try {
                                 const parsedData = JSON.parse(data);
-
                                 if (parsedData.content) {
                                     aiResponse += parsedData.content;
-                                    updateAssistantMessage(thinkingMessage, aiResponse + '<span class="cursor"></span>');
+                                    updateAssistantMessage(thinkingMessage, aiResponse);
                                 }
 
-                                // 检查是否结束
                                 if (parsedData.response_meta && parsedData.response_meta.finish_reason === 'stop') {
-                                    completeAssistantMessage(thinkingMessage, aiResponse);
+                                    completeAssistantMessage(thinkingMessage, escapeHtml(aiResponse));
                                     reader.cancel();
                                     break;
                                 }
@@ -287,7 +2335,7 @@
                         } else if (line.startsWith('event:')) {
                             const event = line.substring(6).trim();
                             if (event === 'close') {
-                                completeAssistantMessage(thinkingMessage, aiResponse);
+                                completeAssistantMessage(thinkingMessage, escapeHtml(aiResponse));
                                 reader.cancel();
                                 break;
                             }
@@ -296,34 +2344,18 @@
                 }
             } catch (error) {
                 console.error('请求出错:', error);
-                addAssistantMessage('抱歉，发生了错误：' + error.message);
+                addAssistantMessage('<span style="color: var(--accent-red);">' + error.message + '</span>');
             } finally {
-                // 重新启用输入和按钮
                 userInput.disabled = false;
                 sendButton.disabled = false;
+                userInput.value = '';
+                charCount.textContent = '0';
                 userInput.focus();
             }
         }
 
-        // 发送按钮点击事件
-        sendButton.addEventListener('click', function() {
-            const question = userInput.value.trim();
-            if (question) {
-                userInput.value = '';
-                sendQuestion(question);
-            }
-        });
-
-        // 输入框回车事件
-        userInput.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                sendButton.click();
-            }
-        });
-
-        // 初始聚焦到输入框
-        userInput.focus();
-    });
-</script>
+        // Start
+        init();
+    </script>
 </body>
 </html>
